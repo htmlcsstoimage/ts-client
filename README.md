@@ -173,6 +173,20 @@ const batchDeleted = await client.deleteRecordingBatch(['first-id', 'second-id']
 
 Both delete methods return `{success: true}` when deletion is accepted, or the existing error response shape with `success: false`. `deleteRecordingBatch([])` returns `{success: true}` without making a request, as does `deleteImageBatch([])`.
 
+### Create a batch of recordings
+
+Record a page at two viewport sizes. Both variations inherit the shared URL and duration. Each gets its own recording ID and media URL in request order. [Batch recording API reference](https://docs.htmlcsstoimage.com/getting-started/using-the-api/#batch-recording-creation)
+
+```typescript
+const batch = await client.createRecordingBatch([
+  new CreateUrlRecordingRequest(),
+  new CreateUrlRecordingRequest({ viewport_width: 390, viewport_height: 844 })
+], new CreateUrlRecordingRequest({
+  url: 'https://example.com/', duration_ms: 3000, viewport_width: 1280, viewport_height: 720
+}));
+if (batch.success) console.log(batch.recordings.map(r => r.recording_url));
+```
+
 See the [recording guide](https://docs.htmlcsstoimage.com/getting-started/recordings/), [actions reference](https://docs.htmlcsstoimage.com/parameters/actions/), and [trigger reference](https://docs.htmlcsstoimage.com/parameters/trigger/) for options and examples.
 
 ## Creating Image URLs

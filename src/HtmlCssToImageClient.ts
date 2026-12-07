@@ -12,9 +12,9 @@ import type {
 } from "./types/request.js";
 import type {
     CreateImageBatchResponse,
-    CreateImageBatchSuccessResponse,
     CreateImageErrorResponse,
     CreateImageResponse,
+    CreateRecordingBatchResponse,
     CreateRecordingResponse,
     DeleteImageResponse,
     DeleteRecordingResponse,
@@ -127,7 +127,7 @@ export class HtmlCssToImageClient implements IHtmlCssToImageClient {
      * @see https://docs.htmlcsstoimage.com/getting-started/recordings/
      */
     async createRecording(request: CreateHtmlCssRecordingRequest | CreateUrlRecordingRequest): Promise<CreateRecordingResponse> {
-        const internal_request = this.mapRecordingToInternal(request);
+        const internal_request = this.mapRecordingToInternal(request, false);
         const response = await this.fetch(`${this.baseUrl}/v1/recording`, {
             method: 'POST',
             headers: {
@@ -137,6 +137,25 @@ export class HtmlCssToImageClient implements IHtmlCssToImageClient {
             body: JSON.stringify(internal_request),
         });
         return await this.responseToType<CreateRecordingResponse>(response);
+    }
+
+    /** Create a new recording for each variation, inheriting omitted options from the defaults. */
+    async createRecordingBatch<T extends CreateHtmlCssRecordingRequest | CreateUrlRecordingRequest>(
+        variations: T[],
+        default_options?: T,
+    ): Promise<CreateRecordingBatchResponse> {
+        if (variations.length === 0) {
+            return {success: true, recordings: []};
+        }
+        const response = await this.fetch(`${this.baseUrl}/v1/recording/batch`, {
+            method: 'POST',
+            headers: {'Authorization': this.authHeader, 'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                variations: variations.map(variation => this.mapRecordingToInternal(variation, true)),
+                default_options: default_options && this.mapRecordingToInternal(default_options, true),
+            }),
+        });
+        return await this.responseToType<CreateRecordingBatchResponse>(response);
     }
 
     /** Fetch the current recording status once. HTTP 200 and 202 both return status information. Unrecognized statuses are returned as unknown.
@@ -206,18 +225,19 @@ export class HtmlCssToImageClient implements IHtmlCssToImageClient {
         return await this.responseToDeleteResponse(response);
     }
 
-    private mapRecordingToInternal(request: CreateHtmlCssRecordingRequest | CreateUrlRecordingRequest) {
+    private mapRecordingToInternal(request: CreateHtmlCssRecordingRequest | CreateUrlRecordingRequest, in_batch: boolean) {
         switch (request.__type) {
             case 'html_css': {
                 const {__type, google_fonts, ...shared_request} = request;
                 return {
                     ...shared_request,
+                    html: in_batch && request.html === '' ? undefined : request.html,
                     google_fonts: google_fonts === null ? null : this.mapGoogleFonts(google_fonts),
                 };
             }
             case 'url': {
                 const {__type, ...shared_request} = request;
-                return shared_request;
+                return {...shared_request, url: in_batch && request.url === '' ? undefined : request.url};
             }
             default:
                 throw new Error("Unsupported request type");
@@ -242,7 +262,7 @@ export class HtmlCssToImageClient implements IHtmlCssToImageClient {
 
     async createImageBatch<T extends CreateHtmlCssImageRequest | CreateUrlImageRequest>(variations: T[], default_options?: T): Promise<CreateImageBatchResponse> {
         if (variations.length === 0) {
-            return Promise.resolve({images: [] as CreateImageResponse[]} as CreateImageBatchSuccessResponse);
+            return {success: true, images: []};
         }
         const internal_variations = variations.map(variation => this.mapToInternal(variation, true));
         let internal_default_option = default_options ? this.mapToInternal(default_options, true) : undefined;

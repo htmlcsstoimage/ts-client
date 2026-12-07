@@ -24,6 +24,8 @@ export type {
 } from './types/request.js';
 
 export type {
+    CreateRecordingBatchResponse,
+    CreateRecordingBatchSuccessResponse,
     CreateRecordingResponse,
     CreateRecordingSuccessResponse,
     RecordingStatusResponse,

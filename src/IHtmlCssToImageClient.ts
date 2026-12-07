@@ -10,6 +10,7 @@ import type {
 import type {
     CreateImageBatchResponse,
     CreateImageResponse,
+    CreateRecordingBatchResponse,
     CreateRecordingResponse,
     DeleteImageResponse,
     DeleteRecordingResponse,
@@ -19,6 +20,8 @@ import type {
 export interface IHtmlCssToImageClient {
     /** Create an HTML/CSS or URL recording. Rendering may continue after creation. */
     createRecording(request: CreateHtmlCssRecordingRequest | CreateUrlRecordingRequest): Promise<CreateRecordingResponse>;
+    /** Create recordings from shared defaults and ordered variations. */
+    createRecordingBatch<T extends CreateHtmlCssRecordingRequest | CreateUrlRecordingRequest>(variations: T[], default_options?: T): Promise<CreateRecordingBatchResponse>;
     /** Fetch lifecycle status once. Both HTTP 200 and 202 return status information. */
     fetchRecordingStatus(recordingId: string): Promise<RecordingStatusResponse>;
     /** Delete a recording and clear its media from the CDN. */

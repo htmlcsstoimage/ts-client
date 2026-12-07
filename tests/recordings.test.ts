@@ -25,6 +25,30 @@ function assertAuth(init?: RequestInit) {
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Basic aWQ6a2V5');
 }
 
+test('createRecordingBatch sends partial variations and returns their media in order', async () => {
+    const defaults = new CreateHtmlCssRecordingRequest({
+        html: '<p>Hello</p>', duration_ms: 3000, google_fonts: ['Open Sans'], dedupe_duration_s: 5,
+    });
+    const client: IHtmlCssToImageClient = new HtmlCssToImageClient('id', 'key', async (url, init) => {
+        assert.equal(url, 'https://hcti.io/v1/recording/batch');
+        assert.equal(init?.method, 'POST');
+        assertAuth(init);
+        assert.deepEqual(JSON.parse(init?.body as string), {
+            default_options: {html: '<p>Hello</p>', duration_ms: 3000, google_fonts: 'Open+Sans', dedupe_duration_s: 5},
+            variations: [{}, {html: '<p>Second</p>', actions: []}],
+        });
+        return new Response(JSON.stringify({recordings: [created, {...created, id: 'second'}]}));
+    });
+    const result = await client.createRecordingBatch([
+        new CreateHtmlCssRecordingRequest({html: ''}), new CreateHtmlCssRecordingRequest({html: '<p>Second</p>', actions: []}),
+    ], defaults);
+    assert.ok(result.success);
+    assert.deepEqual(result.recordings.map(item => item.id), [recordingId, 'second']);
+    assert.equal(defaults.dedupe_duration_s, 5);
+    assert.deepEqual(await client.createImageBatch([]), {success: true, images: []});
+    assert.deepEqual(await client.createRecordingBatch([]), {success: true, recordings: []});
+});
+
 test('createRecording maps HTML fonts and strips the internal discriminator without mutating input', async () => {
     const request = new CreateHtmlCssRecordingRequest({
         html: '<h1>Hello</h1>', css: 'h1 { font-family: "Open Sans"; }', duration_ms: 3000,
@@ -215,6 +239,7 @@ test('deleteRecordingBatch returns success for an empty list without a request',
 
 const operations = {
     createRecording: (client: IHtmlCssToImageClient) => client.createRecording(new CreateUrlRecordingRequest({url: 'https://example.com', duration_ms: 1000})),
+    createRecordingBatch: (client: IHtmlCssToImageClient) => client.createRecordingBatch([new CreateUrlRecordingRequest()]),
     fetchRecordingStatus: (client: IHtmlCssToImageClient) => client.fetchRecordingStatus(recordingId),
     deleteRecording: (client: IHtmlCssToImageClient) => client.deleteRecording(recordingId),
     deleteRecordingBatch: (client: IHtmlCssToImageClient) => client.deleteRecordingBatch([recordingId]),

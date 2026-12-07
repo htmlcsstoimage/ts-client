@@ -43,6 +43,14 @@ export interface CreateRecordingSuccessResponse {
     recording_url: string;
 }
 
+/** Newly created recordings in variation order. */
+export interface CreateRecordingBatchSuccessResponse {
+    success: true;
+    recordings: Omit<CreateRecordingSuccessResponse, 'success'>[];
+}
+
+export type CreateRecordingBatchResponse = CreateRecordingBatchSuccessResponse | CreateImageErrorResponse;
+
 /** Recording lifecycle information returned by both HTTP 200 and 202. */
 export interface RecordingStatusSuccessResponse {
     success: true;
